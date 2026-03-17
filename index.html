@@ -1,0 +1,1919 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Divine — Boutique Jewellery</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=Montserrat:wght@300;400;500;600&display=swap"
+        rel="stylesheet" />
+
+    <style>
+        /* ─────────────────────────────────────────
+       CSS VARIABLES & RESET
+    ───────────────────────────────────────── */
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #121212;
+            --bg-card: #1E1E1E;
+            --accent: #E5B299;
+            --accent-dim: #c99070;
+            --text: #FDFDFD;
+            --text-muted: #A0A0A0;
+            --nav-h: 80px;
+        }
+
+        html {
+            /* Removed native smooth scroll to use custom slow JS scroll */
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Montserrat', sans-serif;
+            font-weight: 300;
+            overflow-x: hidden;
+            cursor: none;
+        }
+
+        /* ─────────────────────────────────────────
+       CUSTOM CURSOR
+    ───────────────────────────────────────── */
+        #cursor-dot,
+        #cursor-ring {
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+            transition: opacity .3s;
+        }
+
+        #cursor-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--accent);
+        }
+
+        #cursor-ring {
+            width: 36px;
+            height: 36px;
+            border: 1px solid var(--accent);
+            transition: width .25s, height .25s, border-color .25s;
+        }
+
+        body.hovering #cursor-ring {
+            width: 56px;
+            height: 56px;
+            border-color: var(--accent-dim);
+        }
+
+        /* ─────────────────────────────────────────
+       SCROLL-REVEAL BASE
+    ───────────────────────────────────────── */
+        .reveal {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+            transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* ─────────────────────────────────────────
+       NAVIGATION
+    ───────────────────────────────────────── */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: var(--nav-h);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 60px;
+            background: transparent;
+            transition: background .5s ease, backdrop-filter .5s ease;
+        }
+
+        nav.scrolled {
+            background: rgba(18, 18, 18, .4);
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid rgba(229, 178, 153, .08);
+        }
+
+        .nav-logo {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: 1.75rem;
+            font-weight: 500;
+            color: var(--text);
+            text-decoration: none;
+            letter-spacing: .04em;
+        }
+
+        .nav-logo span {
+            color: var(--accent);
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 48px;
+            list-style: none;
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .nav-links a {
+            font-size: .72rem;
+            font-weight: 500;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            text-decoration: none;
+            position: relative;
+            transition: color .3s;
+        }
+
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -4px;
+            left: 0;
+            width: 0;
+            height: 1px;
+            background: var(--accent);
+            transition: width .4s ease;
+        }
+
+        .nav-links a:hover {
+            color: var(--text);
+        }
+
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+
+        .nav-icons {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+        }
+
+        .nav-icons button {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: none;
+            padding: 4px;
+            transition: color .3s;
+            display: flex;
+        }
+
+        .nav-icons button:hover {
+            color: var(--accent);
+        }
+
+        .cart-btn {
+            position: relative;
+        }
+
+        #cart-badge {
+            position: absolute;
+            top: -2px;
+            right: -2px;
+            background: #ff4d4d;
+            color: white;
+            font-size: 10px;
+            font-weight: 600;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transform: scale(0);
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        #cart-badge.active {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* ── SEARCH OVERLAY ── */
+        #search-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(18, 18, 18, 0.98);
+            z-index: 3000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            padding-top: 15vh;
+        }
+
+        #search-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #close-search {
+            position: absolute;
+            top: 40px;
+            right: 40px;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: none;
+            transition: color 0.3s;
+        }
+
+        #close-search:hover {
+            color: var(--accent);
+        }
+
+        .search-container {
+            width: 100%;
+            max-width: 600px;
+            padding: 0 20px;
+        }
+
+        #search-input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid var(--accent);
+            color: var(--text);
+            font-size: 2rem;
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            padding: 10px 0;
+            outline: none;
+            margin-bottom: 40px;
+        }
+
+        #search-input::placeholder {
+            color: rgba(255, 255, 255, 0.2);
+        }
+
+        #search-results {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-height: 50vh;
+            overflow-y: auto;
+        }
+
+        .search-result-item {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(229, 178, 153, 0.1);
+            text-decoration: none;
+            color: var(--text);
+            transition: background 0.3s;
+        }
+
+        .search-result-item:hover {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .search-result-item img {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+        }
+
+        .search-result-info {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .search-result-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.1rem;
+        }
+
+        .search-result-price {
+            color: var(--accent);
+            font-size: 0.9rem;
+        }
+
+        /* ── CART SIDEBAR ── */
+        #cart-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            z-index: 2000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+
+        #cart-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #cart-sidebar {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            height: 100%;
+            background: var(--bg-card);
+            z-index: 2001;
+            transition: right 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            border-left: 1px solid rgba(229, 178, 153, 0.1);
+        }
+
+        #cart-sidebar.active {
+            right: 0;
+        }
+
+        .cart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 40px;
+        }
+
+        .cart-header h2 {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: 1.5rem;
+        }
+
+        #close-cart {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: none;
+            transition: color 0.3s;
+        }
+
+        #close-cart:hover {
+            color: var(--accent);
+        }
+
+        #cart-list {
+            flex: 1;
+            overflow-y: auto;
+            list-style: none;
+        }
+
+        .cart-item {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .cart-item-img {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            background: #242424;
+        }
+
+        .cart-item-info {
+            flex: 1;
+        }
+
+        .cart-item-info h4 {
+            font-size: 0.82rem;
+            font-weight: 500;
+            margin-bottom: 4px;
+        }
+
+        .cart-item-info p {
+            font-size: 0.72rem;
+            color: var(--accent);
+        }
+
+        .cart-footer {
+            padding-top: 30px;
+            border-top: 1px solid rgba(229, 178, 153, 0.2);
+        }
+
+        .cart-total {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+        }
+
+        @media (max-width: 480px) {
+            #cart-sidebar {
+                width: 100%;
+                right: -100%;
+            }
+        }
+
+        /* ─────────────────────────────────────────
+       HERO
+    ───────────────────────────────────────── */
+        #hero {
+            padding: 0;
+        }
+
+        .hero-frame {
+            position: relative;
+            width: 100%;
+            height: 86vh;
+            overflow: hidden;
+            background: #0c0c0c;
+        }
+
+        /* Decorative grain overlay */
+        .hero-frame::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+            background-size: 180px 180px;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Dark left gradient overlay for text legibility */
+        .hero-frame::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg,
+                    rgba(12, 12, 12, .88) 0%,
+                    rgba(12, 12, 12, .55) 45%,
+                    transparent 100%);
+            z-index: 2;
+        }
+
+        /* The actual image slot — user drops their image here */
+        .hero-image {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 130%;
+            object-fit: cover;
+            display: block;
+            transform: scale(1.15);
+            transition: transform 8s ease;
+        }
+
+        .hero-frame:hover .hero-image {
+            transform: scale(1.25);
+        }
+
+        .hero-content {
+            position: absolute;
+            bottom: 14%;
+            left: 8%;
+            z-index: 3;
+            max-width: 480px;
+        }
+
+        .hero-eyebrow {
+            font-size: .65rem;
+            font-weight: 500;
+            letter-spacing: .3em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .hero-eyebrow::before {
+            content: '';
+            display: block;
+            width: 40px;
+            height: 1px;
+            background: var(--accent);
+        }
+
+        .hero-title {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: clamp(2.2rem, 4.5vw, 3.8rem);
+            font-weight: 500;
+            line-height: 1.15;
+            color: var(--text);
+            margin-bottom: 28px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 34px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: .7rem;
+            font-weight: 500;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            background: transparent;
+            cursor: none;
+            transition: background .4s ease, color .4s ease;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            background: var(--accent);
+            color: #121212;
+        }
+
+        .btn svg {
+            transition: transform .4s ease;
+        }
+
+        .btn:hover svg {
+            transform: translateX(5px);
+        }
+
+        /* ─────────────────────────────────────────
+       TRUST BAR
+    ───────────────────────────────────────── */
+        #trust {
+            background: var(--accent);
+            padding: 0 60px;
+            margin-top: 40px;
+        }
+
+        .trust-inner {
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+        }
+
+        .trust-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 22px 0;
+            flex: 1;
+            justify-content: center;
+            border-right: 1px solid rgba(18, 18, 18, .15);
+            transition: background .3s;
+        }
+
+        .trust-item:last-child {
+            border-right: none;
+        }
+
+        .trust-item:hover {
+            background: rgba(18, 18, 18, .08);
+        }
+
+        .trust-item svg {
+            color: #121212;
+            flex-shrink: 0;
+        }
+
+        .trust-label {
+            font-size: .65rem;
+            font-weight: 600;
+            letter-spacing: .18em;
+            text-transform: uppercase;
+            color: #121212;
+        }
+
+        /* ─────────────────────────────────────────
+       SECTION SHARED
+    ───────────────────────────────────────── */
+        section {
+            padding: 120px 60px;
+        }
+
+        .section-eyebrow {
+            font-size: .62rem;
+            font-weight: 500;
+            letter-spacing: .3em;
+            text-transform: uppercase;
+            color: var(--accent);
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .section-heading {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: clamp(2rem, 3.5vw, 3.2rem);
+            font-weight: 500;
+            text-align: center;
+            color: var(--text);
+            margin-bottom: 80px;
+            position: relative;
+        }
+
+        .section-heading::after {
+            content: '';
+            display: block;
+            width: 50px;
+            height: 1px;
+            background: var(--accent);
+            margin: 20px auto 0;
+        }
+
+        /* ─────────────────────────────────────────
+       PRODUCTS GRID
+    ───────────────────────────────────────── */
+        #products {
+            background: var(--bg);
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 30px;
+        }
+
+        .product-card {
+            background: var(--bg-card);
+            position: relative;
+            overflow: hidden;
+            transition: box-shadow .5s ease;
+        }
+
+        .product-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border: 1px solid transparent;
+            transition: border-color .5s ease;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .product-card:hover::before {
+            border-color: rgba(229, 178, 153, .35);
+        }
+
+        .product-card:hover {
+            box-shadow: 0 20px 60px rgba(0, 0, 0, .5);
+        }
+
+        .product-img-wrap {
+            aspect-ratio: 1 / 1;
+            overflow: hidden;
+            background: linear-gradient(135deg, #1a1a1a 0%, #242424 100%);
+            position: relative;
+        }
+
+        .product-img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform .6s ease;
+        }
+
+        .product-card:hover .product-img-wrap img {
+            transform: scale(1.05);
+        }
+
+        /* Decorative corner marks */
+        .corner-mark {
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            z-index: 2;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity .4s;
+        }
+
+        .corner-mark.tl {
+            top: 10px;
+            left: 10px;
+            border-top: 1px solid var(--accent);
+            border-left: 1px solid var(--accent);
+        }
+
+        .corner-mark.br {
+            bottom: 10px;
+            right: 10px;
+            border-bottom: 1px solid var(--accent);
+            border-right: 1px solid var(--accent);
+        }
+
+        .product-card:hover .corner-mark {
+            opacity: 1;
+        }
+
+        .product-info {
+            padding: 18px 20px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .product-tag {
+            font-size: .58rem;
+            letter-spacing: .22em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .product-name {
+            font-family: 'Playfair Display', serif;
+            font-size: 0.95rem;
+            font-weight: 400;
+            color: var(--text);
+        }
+
+        .product-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 12px;
+        }
+
+        .product-price {
+            font-size: .9rem;
+            font-weight: 500;
+            color: var(--accent);
+            letter-spacing: .04em;
+        }
+
+        .add-btn {
+            background: none;
+            border: 1px solid rgba(229, 178, 153, .3);
+            color: var(--accent);
+            padding: 8px 18px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: .62rem;
+            font-weight: 500;
+            letter-spacing: .16em;
+            text-transform: uppercase;
+            cursor: none;
+            transition: background .4s, color .4s, border-color .4s;
+        }
+
+        .add-btn:hover {
+            background: var(--accent);
+            color: var(--bg);
+            border-color: var(--accent);
+        }
+
+        /* ─────────────────────────────────────────
+       ABOUT / EDITORIAL STRIP
+    ───────────────────────────────────────── */
+        #about {
+            background: #0e0e0e;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 80px;
+            align-items: center;
+            padding: 120px 60px;
+        }
+
+        .about-visual {
+            position: relative;
+        }
+
+        .about-img-frame {
+            aspect-ratio: 1 / 1;
+            border: 1px solid rgba(229, 178, 153, .2);
+            background: linear-gradient(160deg, #1a1a1a, #0f0f0f);
+            overflow: hidden;
+        }
+
+        .about-img-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform .6s ease;
+        }
+
+        .about-img-frame:hover img {
+            transform: scale(1.05);
+        }
+
+        .about-accent-block {
+            position: absolute;
+            bottom: -24px;
+            right: -24px;
+            width: 120px;
+            height: 120px;
+            border: 1px solid var(--accent);
+            z-index: -1;
+        }
+
+        .about-text {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .about-text .section-eyebrow {
+            text-align: left;
+        }
+
+        .about-text .section-heading {
+            text-align: left;
+        }
+
+        .about-text .section-heading::after {
+            margin: 20px 0 0;
+        }
+
+        .about-desc {
+            font-size: .88rem;
+            line-height: 1.9;
+            color: var(--text-muted);
+            font-weight: 300;
+        }
+
+        .about-stats {
+            display: flex;
+            gap: 48px;
+            margin-top: 12px;
+        }
+
+        .stat-num {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: 2.4rem;
+            color: var(--accent);
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: .6rem;
+            letter-spacing: .2em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        /* ─────────────────────────────────────────
+       MARQUEE / TICKER
+    ───────────────────────────────────────── */
+        .marquee-wrap {
+            overflow: hidden;
+            border-top: 1px solid rgba(229, 178, 153, .12);
+            border-bottom: 1px solid rgba(229, 178, 153, .12);
+            padding: 20px 0;
+            background: var(--bg);
+        }
+
+        .marquee-track {
+            display: flex;
+            gap: 60px;
+            animation: marquee 45s linear infinite;
+            white-space: nowrap;
+        }
+
+        .marquee-item {
+            font-family: 'Playfair Display', serif;
+            font-style: italic;
+            font-size: 1rem;
+            color: rgba(229, 178, 153, .35);
+            letter-spacing: .08em;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            gap: 60px;
+        }
+
+        .marquee-item::after {
+            content: '✦';
+            font-style: normal;
+            color: rgba(229, 178, 153, .2);
+        }
+
+        @keyframes marquee {
+            from {
+                transform: translateX(0);
+            }
+
+            to {
+                transform: translateX(-50%);
+            }
+        }
+
+        /* ─────────────────────────────────────────
+       NEWSLETTER
+    ───────────────────────────────────────── */
+        #newsletter {
+            background: var(--bg);
+            text-align: center;
+            padding: 120px 60px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #newsletter::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 700px;
+            height: 700px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(229, 178, 153, .05) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .newsletter-inner {
+            position: relative;
+            z-index: 1;
+        }
+
+        .newsletter-inner p {
+            font-size: .85rem;
+            color: var(--text-muted);
+            line-height: 1.8;
+            max-width: 460px;
+            margin: 0 auto 40px;
+        }
+
+        .newsletter-form {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-width: 460px;
+            margin: 0 auto;
+        }
+
+        .newsletter-form input,
+        .newsletter-form textarea {
+            width: 100%;
+            background: #1a1a1a;
+            border: 1px solid rgba(229, 178, 153, .25);
+            color: var(--text);
+            font-family: 'Montserrat', sans-serif;
+            font-size: .75rem;
+            padding: 16px 22px;
+            outline: none;
+            transition: border-color .3s;
+            resize: vertical;
+        }
+
+        .newsletter-form input::placeholder,
+        .newsletter-form textarea::placeholder {
+            color: var(--text-muted);
+        }
+
+        .newsletter-form input:focus,
+        .newsletter-form textarea:focus {
+            border-color: var(--accent);
+        }
+
+        .newsletter-form .btn {
+            width: 100%;
+            justify-content: center;
+        }
+
+        /* ─────────────────────────────────────────
+       FOOTER
+    ───────────────────────────────────────── */
+        footer {
+            background: #0a0a0a;
+            padding: 70px 60px 40px;
+            border-top: 1px solid rgba(229, 178, 153, .1);
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 60px;
+            margin-bottom: 60px;
+        }
+
+        .footer-brand .nav-logo {
+            display: inline-block;
+            margin-bottom: 18px;
+        }
+
+        .footer-brand p {
+            font-size: .8rem;
+            color: var(--text-muted);
+            line-height: 1.8;
+            max-width: 260px;
+        }
+
+        .footer-col h4 {
+            font-size: .62rem;
+            letter-spacing: .22em;
+            text-transform: uppercase;
+            color: var(--accent);
+            font-weight: 500;
+            margin-bottom: 20px;
+        }
+
+        .footer-col ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .footer-col a {
+            font-size: .8rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: color .3s;
+        }
+
+        .footer-col a:hover {
+            color: var(--text);
+        }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(255, 255, 255, .06);
+            padding-top: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .footer-bottom p {
+            font-size: .7rem;
+            color: rgba(160, 160, 160, .5);
+            letter-spacing: .05em;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 18px;
+        }
+
+        .social-links a {
+            color: var(--text-muted);
+            transition: color .3s;
+            display: flex;
+        }
+
+        .social-links a:hover {
+            color: var(--accent);
+        }
+
+        /* ─────────────────────────────────────────
+       REVEAL DELAYS (staggered)
+    ───────────────────────────────────────── */
+        .reveal.visible.reveal-d1 {
+            transition-delay: .1s;
+        }
+
+        .reveal.visible.reveal-d2 {
+            transition-delay: .2s;
+        }
+
+        .reveal.visible.reveal-d3 {
+            transition-delay: .3s;
+        }
+
+        .reveal.visible.reveal-d4 {
+            transition-delay: .4s;
+        }
+
+        .reveal.visible.reveal-d5 {
+            transition-delay: .5s;
+        }
+
+        /* ─────────────────────────────────────────
+       RESPONSIVE
+    ───────────────────────────────────────── */
+        @media (max-width: 1024px) {
+            .products-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+
+            #about {
+                grid-template-columns: 1fr;
+                gap: 60px;
+            }
+
+            .about-accent-block {
+                display: none;
+            }
+
+            .footer-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            nav {
+                padding: 0 28px;
+            }
+
+            .nav-links {
+                display: none;
+            }
+
+            section,
+            #hero {
+                padding-left: 28px;
+                padding-right: 28px;
+            }
+
+            #trust {
+                padding: 0 0;
+            }
+
+            .trust-inner {
+                flex-wrap: wrap;
+            }
+
+            .trust-item {
+                flex: 1 1 50%;
+                border-bottom: 1px solid rgba(18, 18, 18, .12);
+            }
+
+            .products-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .footer-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .footer-bottom {
+                flex-direction: column;
+                gap: 16px;
+                text-align: center;
+            }
+
+            #about {
+                padding: 80px 28px;
+            }
+
+            /* newsletter form is vertically stacked */
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ─── CUSTOM CURSOR ─── -->
+    <div id="cursor-dot"></div>
+    <div id="cursor-ring"></div>
+
+    <!-- ─────────────────────────────────────────
+       NAVIGATION
+  ───────────────────────────────────────── -->
+    <nav id="navbar">
+        <a href="#hero" class="nav-logo">Beaded<span>P</span>arlour</a>
+
+        <ul class="nav-links">
+            <li><a href="#products">Earrings</a></li>
+            <li><a href="#products">Rings</a></li>
+            <li><a href="#products">Bracelets</a></li>
+            <li><a href="#about">About</a></li>
+            <li><a href="#newsletter">Contact Us</a></li>
+        </ul>
+
+        <div class="nav-icons">
+            <!-- Search -->
+            <button aria-label="Search">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="7" />
+                    <line x1="16.5" y1="16.5" x2="22" y2="22" />
+                </svg>
+            </button>
+            <!-- Cart -->
+            <button aria-label="Cart" class="cart-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" />
+                    <line x1="3" y1="6" x2="21" y2="6" />
+                    <path d="M16 10a4 4 0 01-8 0" />
+                </svg>
+                <span id="cart-badge">0</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ─────────────────────────────────────────
+       HERO
+  ───────────────────────────────────────── -->
+    <section id="hero">
+        <div class="hero-frame reveal">
+            <img class="hero-image"
+                src="images/lucid-origin_Core_Subject_Cinematic_close-up_lifestyle_photograph_of_an_elegant_model_s_lower-0.jpg"
+                alt="Jewellery Collection">
+            <div class="hero-content">
+                <p class="hero-eyebrow">New Collection — 2026</p>
+                <h1 class="hero-title">The Signature<br>Series</h1>
+                <a href="#products" class="btn">
+                    Shop the Collection
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                        <polyline points="12 5 19 12 12 19" />
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ─────────────────────────────────────────
+       TRUST BAR
+  ───────────────────────────────────────── -->
+    <div id="trust" class="reveal">
+        <div class="trust-inner">
+
+            <div class="trust-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="1" y="3" width="15" height="13" />
+                    <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+                    <circle cx="5.5" cy="18.5" r="2.5" />
+                    <circle cx="18.5" cy="18.5" r="2.5" />
+                </svg>
+                <span class="trust-label">Free Shipping</span>
+            </div>
+
+            <div class="trust-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+                <span class="trust-label">Authentic Pieces</span>
+            </div>
+
+            <div class="trust-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0110 0v4" />
+                </svg>
+                <span class="trust-label">Secure Checkout</span>
+            </div>
+
+            <div class="trust-item">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path
+                        d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81 19.79 19.79 0 01.42 1.18 2 2 0 012.41 0h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.25 7.56a16 16 0 006.19 6.19l1.63-1.63a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 14.43v2.5z" />
+                </svg>
+                <span class="trust-label">24/7 Support</span>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ─────────────────────────────────────────
+       MARQUEE
+  ───────────────────────────────────────── -->
+    <div class="marquee-wrap">
+        <div class="marquee-track">
+            <!-- Duplicated for seamless loop -->
+            <span class="marquee-item">Crafted with Intent</span>
+            <span class="marquee-item">Worn with Grace</span>
+            <span class="marquee-item">Rose Gold Luxury</span>
+            <span class="marquee-item">Timeless Elegance</span>
+            <span class="marquee-item">Bespoke Jewellery</span>
+            <span class="marquee-item">Curated for You</span>
+            <span class="marquee-item">Crafted with Intent</span>
+            <span class="marquee-item">Worn with Grace</span>
+            <span class="marquee-item">Rose Gold Luxury</span>
+            <span class="marquee-item">Timeless Elegance</span>
+            <span class="marquee-item">Bespoke Jewellery</span>
+            <span class="marquee-item">Curated for You</span>
+        </div>
+    </div>
+
+    <!-- ─────────────────────────────────────────
+       PRODUCTS
+  ───────────────────────────────────────── -->
+    <section id="products">
+        <p class="section-eyebrow reveal">Featured Collection</p>
+        <h2 class="section-heading reveal">Curated Treasures</h2>
+
+        <div class="products-grid">
+
+            <!-- Card 1 -->
+            <div class="product-card reveal reveal-d1">
+                <div class="product-img-wrap">
+                    <div class="corner-mark tl"></div>
+                    <div class="corner-mark br"></div>
+                    <!-- Drop your product image here as <img src="YOUR_IMAGE.jpg" alt=""> -->
+                    <img src="images/Categori 1.PNG" alt="">
+                </div>
+                <div class="product-info">
+                    <span class="product-tag">Earrings</span>
+                    <p class="product-name">Celestial Drop Earrings</p>
+                    <div class="product-footer">
+                        <span class="product-price">$248</span>
+                        <button class="add-btn">Add to Cart</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 2 -->
+            <div class="product-card reveal reveal-d2">
+                <div class="product-img-wrap">
+                    <div class="corner-mark tl"></div>
+                    <div class="corner-mark br"></div>
+                    <img src="images/Categori 2.PNG" alt="">
+                </div>
+                <div class="product-info">
+                    <span class="product-tag">Rings</span>
+                    <p class="product-name">Eternal Band Ring</p>
+                    <div class="product-footer">
+                        <span class="product-price">$385</span>
+                        <button class="add-btn">Add to Cart</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3 -->
+            <div class="product-card reveal reveal-d3">
+                <div class="product-img-wrap">
+                    <div class="corner-mark tl"></div>
+                    <div class="corner-mark br"></div>
+                    <img src="images/Categori 3.PNG" alt="">
+                </div>
+                <div class="product-info">
+                    <span class="product-tag">Bracelets</span>
+                    <p class="product-name">Aurora Chain Bracelet</p>
+                    <div class="product-footer">
+                        <span class="product-price">$312</span>
+                        <button class="add-btn">Add to Cart</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 4 -->
+            <div class="product-card reveal reveal-d1">
+                <div class="product-img-wrap">
+                    <div class="corner-mark tl"></div>
+                    <div class="corner-mark br"></div>
+                    <img src="images/Categori 4.PNG" alt="">
+                </div>
+                <div class="product-info">
+                    <span class="product-tag">Earrings</span>
+                    <p class="product-name">Soleil Hoop Earrings</p>
+                    <div class="product-footer">
+                        <span class="product-price">$175</span>
+                        <button class="add-btn">Add to Cart</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 5 -->
+            <div class="product-card reveal reveal-d2">
+                <div class="product-img-wrap">
+                    <div class="corner-mark tl"></div>
+                    <div class="corner-mark br"></div>
+                    <img src="images/Categori 5.PNG" alt="">
+                </div>
+                <div class="product-info">
+                    <span class="product-tag">Rings</span>
+                    <p class="product-name">Crescent Solitaire Ring</p>
+                    <div class="product-footer">
+                        <span class="product-price">$520</span>
+                        <button class="add-btn">Add to Cart</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 6 -->
+            <div class="product-card reveal reveal-d3">
+                <div class="product-img-wrap">
+                    <div class="corner-mark tl"></div>
+                    <div class="corner-mark br"></div>
+                    <img src="images/Categori 6.PNG" alt="">
+                </div>
+                <div class="product-info">
+                    <span class="product-tag">Bracelets</span>
+                    <p class="product-name">Lumière Tennis Bracelet</p>
+                    <div class="product-footer">
+                        <span class="product-price">$690</span>
+                        <button class="add-btn">Add to Cart</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 7 -->
+            <div class="product-card reveal reveal-d1">
+                <div class="product-img-wrap">
+                    <div class="corner-mark tl"></div>
+                    <div class="corner-mark br"></div>
+                    <img src="images/Categori 7.PNG" alt="">
+                    <!-- Leave image space -->
+                </div>
+                <div class="product-info">
+                    <span class="product-tag">Necklaces</span>
+                    <p class="product-name">Seraphina Pearl Pendant</p>
+                    <div class="product-footer">
+                        <span class="product-price">$420</span>
+                        <button class="add-btn">Add to Cart</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 8 -->
+            <div class="product-card reveal reveal-d2">
+                <div class="product-img-wrap">
+                    <div class="corner-mark tl"></div>
+                    <div class="corner-mark br"></div>
+                    <img src="images/Categori 8.PNG" alt="">
+                    <!-- Leave image space -->
+                </div>
+                <div class="product-info">
+                    <span class="product-tag">Rings</span>
+                    <p class="product-name">Elysian Bloom Ring</p>
+                    <div class="product-footer">
+                        <span class="product-price">$310</span>
+                        <button class="add-btn">Add to Cart</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ─────────────────────────────────────────
+       ABOUT
+  ───────────────────────────────────────── -->
+    <section id="about" style="padding: 120px 60px;">
+        <div class="about-visual reveal">
+            <div class="about-img-frame">
+                <!-- Drop your about/brand image here as <img src="YOUR_IMAGE.jpg" alt=""> -->
+                <img src="images/story image.jpg" alt="">
+            </div>
+            <div class="about-accent-block"></div>
+        </div>
+
+        <div class="about-text reveal reveal-d2">
+            <p class="section-eyebrow" style="text-align:left;">Our Story</p>
+            <h2 class="section-heading" style="text-align:left; margin-bottom:0;">Born from a<br>love of craft</h2>
+            <p class="about-desc">
+                Divine was founded on the belief that fine jewellery should be as individual as the person who wears it.
+                Each piece is hand-finished by artisans who have spent decades mastering their craft — combining
+                old-world techniques with a contemporary editorial sensibility.
+            </p>
+            <p class="about-desc">
+                We source only conflict-free gemstones and recycled precious metals, because beauty should never come at
+                a cost to the world we share.
+            </p>
+
+            <div class="about-stats">
+                <div>
+                    <div class="stat-num">12+</div>
+                    <div class="stat-label">Years of craft</div>
+                </div>
+                <div>
+                    <div class="stat-num">4K</div>
+                    <div class="stat-label">Pieces made</div>
+                </div>
+                <div>
+                    <div class="stat-num">98%</div>
+                    <div class="stat-label">Happy clients</div>
+                </div>
+            </div>
+
+            <div style="margin-top: 16px;">
+                <a href="#" class="btn">
+                    Discover Our Story
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="5" y1="12" x2="19" y2="12" />
+                        <polyline points="12 5 19 12 12 19" />
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ─────────────────────────────────────────
+       NEWSLETTER
+  ───────────────────────────────────────── -->
+    <section id="newsletter">
+        <div class="newsletter-inner">
+            <p class="section-eyebrow reveal">Stay Connected</p>
+            <h2 class="section-heading reveal" style="margin-bottom: 16px;">Receive Private Previews</h2>
+            <p class="reveal"
+                style="font-size:.85rem; color: var(--text-muted); max-width:460px; margin: 0 auto 40px; line-height:1.8;">
+                Be the first to discover new collections, exclusive offers, and the stories behind each piece —
+                delivered quietly to your inbox.
+            </p>
+            <form class="newsletter-form reveal" onsubmit="event.preventDefault(); alert('Message sent!');">
+                <input type="text" placeholder="Your Name" required />
+                <input type="email" placeholder="Your Email Address" required />
+                <textarea placeholder="Your Message" rows="4" required></textarea>
+                <button type="submit" class="btn" style="cursor: none;">Subscribe & Send</button>
+            </form>
+        </div>
+    </section>
+
+    <!-- ─────────────────────────────────────────
+       FOOTER
+  ───────────────────────────────────────── -->
+    <footer>
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <a href="#" class="nav-logo">Di<span>v</span>ine</a>
+                <p>Boutique jewellery for those who seek beauty in the details. Handcrafted in limited editions.</p>
+            </div>
+            <div class="footer-col">
+                <h4>Collections</h4>
+                <ul>
+                    <li><a href="#">Earrings</a></li>
+                    <li><a href="#">Rings</a></li>
+                    <li><a href="#">Bracelets</a></li>
+                    <li><a href="#">Necklaces</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Company</h4>
+                <ul>
+                    <li><a href="#">Our Story</a></li>
+                    <li><a href="#">Sustainability</a></li>
+                    <li><a href="#">Craftsmanship</a></li>
+                    <li><a href="#">Press</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Support</h4>
+                <ul>
+                    <li><a href="#">Sizing Guide</a></li>
+                    <li><a href="#">Care & Repair</a></li>
+                    <li><a href="#">Returns</a></li>
+                    <li><a href="#">Contact</a></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <p>© 2025 Divine Jewellery. All rights reserved.</p>
+            <div class="social-links">
+                <!-- Instagram -->
+                <a href="#" aria-label="Instagram">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+                        <path d="M16 11.37A4 4 0 1112.63 8 4 4 0 0116 11.37z" />
+                        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+                    </svg>
+                </a>
+                <!-- Pinterest -->
+                <a href="#" aria-label="Pinterest">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path
+                            d="M12 2C6.48 2 2 6.48 2 12c0 4.24 2.65 7.86 6.39 9.29-.09-.78-.17-1.98.04-2.83.18-.77 1.22-5.17 1.22-5.17s-.31-.63-.31-1.56c0-1.46.85-2.55 1.9-2.55.9 0 1.33.67 1.33 1.48 0 .9-.57 2.25-.87 3.5-.25 1.04.52 1.89 1.54 1.89 1.85 0 3.09-2.37 3.09-5.17 0-2.14-1.44-3.64-3.5-3.64-2.38 0-3.78 1.79-3.78 3.63 0 .72.28 1.49.62 1.91a.25.25 0 01.06.24c-.06.26-.2.82-.23.94-.04.15-.13.18-.3.11-1.11-.52-1.8-2.14-1.8-3.45 0-2.8 2.03-5.37 5.86-5.37 3.08 0 5.47 2.19 5.47 5.12 0 3.06-1.93 5.51-4.6 5.51-.9 0-1.74-.47-2.03-1.02l-.55 2.07c-.2.77-.74 1.73-1.1 2.32.83.26 1.7.4 2.61.4 5.52 0 10-4.48 10-10S17.52 2 12 2z" />
+                    </svg>
+                </a>
+                <!-- Twitter / X -->
+                <a href="#" aria-label="Twitter">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path
+                            d="M23 3a10.9 10.9 0 01-3.14 1.53 4.48 4.48 0 00-7.86 3v1A10.66 10.66 0 013 4s-4 9 5 13a11.64 11.64 0 01-7 2c9 5 20 0 20-11.5a4.5 4.5 0 00-.08-.83A7.72 7.72 0 0023 3z" />
+                    </svg>
+                </a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ─── SEARCH OVERLAY ─── -->
+    <div id="search-overlay">
+        <button id="close-search" aria-label="Close Search">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+        </button>
+        <div class="search-container">
+            <input type="text" id="search-input" placeholder="Search products..." autocomplete="off" />
+            <div id="search-results"></div>
+        </div>
+    </div>
+
+    <!-- ─── CART SIDEBAR ─── -->
+    <div id="cart-overlay"></div>
+    <div id="cart-sidebar">
+        <div class="cart-header">
+            <h2>Your Cart</h2>
+            <button id="close-cart" aria-label="Close Cart">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+            </button>
+        </div>
+        <ul id="cart-list">
+            <!-- Items added dynamically -->
+        </ul>
+        <div class="cart-footer">
+            <div class="cart-total">
+                <span>Total</span>
+                <span id="cart-total-price">$0</span>
+            </div>
+            <a href="#" class="btn" style="width: 100%; justify-content: center;">Checkout</a>
+        </div>
+    </div>
+
+    <!-- ─────────────────────────────────────────
+       JAVASCRIPT
+  ───────────────────────────────────────── -->
+    <script>
+        /* ── CUSTOM CURSOR ── */
+        const dot = document.getElementById('cursor-dot');
+        const ring = document.getElementById('cursor-ring');
+        let mx = 0, my = 0, rx = 0, ry = 0;
+
+        document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+
+        function animateCursor() {
+            dot.style.left = mx + 'px';
+            dot.style.top = my + 'px';
+            rx += (mx - rx) * 0.12;
+            ry += (my - ry) * 0.12;
+            ring.style.left = rx + 'px';
+            ring.style.top = ry + 'px';
+            requestAnimationFrame(animateCursor);
+        }
+        animateCursor();
+
+        const hoverEls = document.querySelectorAll('a, button, .product-card, .trust-item');
+        hoverEls.forEach(el => {
+            el.addEventListener('mouseenter', () => document.body.classList.add('hovering'));
+            el.addEventListener('mouseleave', () => document.body.classList.remove('hovering'));
+        });
+
+        /* ── NAVBAR SCROLL & SMOOTH LINKS ── */
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            navbar.classList.toggle('scrolled', window.scrollY > 40);
+        }, { passive: true });
+
+        // Custom Slow Smooth Scroll
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const targetId = this.getAttribute('href');
+                if (targetId === '#') return;
+
+                const targetElement = document.querySelector(targetId);
+                if (targetElement) {
+                    const targetPosition = targetElement.getBoundingClientRect().top + window.pageYOffset;
+                    const startPosition = window.pageYOffset;
+                    const distance = targetPosition - startPosition;
+                    const duration = 900; // 0.9 seconds for a snappy but smooth glide
+                    let start = null;
+
+                    window.requestAnimationFrame(step);
+
+                    function step(timestamp) {
+                        if (!start) start = timestamp;
+                        const progress = timestamp - start;
+                        window.scrollTo(0, easeInOutCubic(progress, startPosition, distance, duration));
+                        if (progress < duration) window.requestAnimationFrame(step);
+                    }
+
+                    function easeInOutCubic(t, b, c, d) {
+                        t /= d / 2;
+                        if (t < 1) return c / 2 * t * t * t + b;
+                        t -= 2;
+                        return c / 2 * (t * t * t + 2) + b;
+                    }
+                }
+            });
+        });
+
+        /* ── SEARCH LOGIC ── */
+        const searchBtn = document.querySelector('button[aria-label="Search"]');
+        const closeSearchBtn = document.getElementById('close-search');
+        const searchOverlay = document.getElementById('search-overlay');
+        const searchInput = document.getElementById('search-input');
+        const searchResults = document.getElementById('search-results');
+
+        function getAvailableProducts() {
+            return Array.from(document.querySelectorAll('.product-card')).map((card, index) => {
+                if (!card.id) card.id = 'product-' + index;
+                return {
+                    id: card.id,
+                    name: card.querySelector('.product-name').innerText,
+                    price: card.querySelector('.product-price').innerText,
+                    tag: card.querySelector('.product-tag') ? card.querySelector('.product-tag').innerText : '',
+                    image: card.querySelector('.product-img-wrap img') ? card.querySelector('.product-img-wrap img').src : ''
+                };
+            });
+        }
+
+        searchBtn.addEventListener('click', () => {
+            searchOverlay.classList.add('active');
+            setTimeout(() => searchInput.focus(), 100);
+        });
+
+        closeSearchBtn.addEventListener('click', () => {
+            searchOverlay.classList.remove('active');
+            searchInput.value = '';
+            searchResults.innerHTML = '';
+        });
+
+        function fuzzyMatch(str, pattern) {
+            pattern = pattern.toLowerCase().split('').join('.*?');
+            return new RegExp(pattern).test(str.toLowerCase());
+        }
+
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.trim().toLowerCase();
+            searchResults.innerHTML = '';
+
+            if (!query) return;
+
+            const availableProducts = getAvailableProducts();
+            const matchedProducts = availableProducts.filter(p => {
+                const searchStr = `${p.name} ${p.tag}`.toLowerCase();
+                return searchStr.includes(query) || fuzzyMatch(searchStr, query);
+            }).sort((a, b) => {
+                const searchStrA = `${a.name} ${a.tag}`.toLowerCase();
+                const searchStrB = `${b.name} ${b.tag}`.toLowerCase();
+                const aExact = searchStrA.includes(query) ? 1 : 0;
+                const bExact = searchStrB.includes(query) ? 1 : 0;
+                return bExact - aExact;
+            });
+
+            if (matchedProducts.length === 0) {
+                searchResults.innerHTML = '<p style="color: var(--text-muted);">No products found.</p>';
+                return;
+            }
+
+            matchedProducts.forEach(p => {
+                const resultItem = document.createElement('a');
+                resultItem.className = 'search-result-item';
+                resultItem.href = '#' + p.id;
+                resultItem.innerHTML = `
+                    <img src="${p.image}" alt="${p.name}">
+                    <div class="search-result-info">
+                        <span class="product-tag">${p.tag}</span>
+                        <span class="search-result-name">${p.name}</span>
+                        <span class="search-result-price">${p.price}</span>
+                    </div>
+                `;
+                resultItem.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    searchOverlay.classList.remove('active');
+
+                    const targetElement = document.getElementById(p.id);
+                    if (targetElement) {
+                        const targetPosition = targetElement.getBoundingClientRect().top + window.pageYOffset - 100;
+                        const startPosition = window.pageYOffset;
+                        const distance = targetPosition - startPosition;
+                        const duration = 900;
+                        let start = null;
+
+                        window.requestAnimationFrame(function step(timestamp) {
+                            if (!start) start = timestamp;
+                            const progress = timestamp - start;
+
+                            let t = progress / (duration / 2);
+                            let y;
+                            if (t < 1) y = distance / 2 * t * t * t + startPosition;
+                            else {
+                                t -= 2;
+                                y = distance / 2 * (t * t * t + 2) + startPosition;
+                            }
+
+                            window.scrollTo(0, y);
+                            if (progress < duration) window.requestAnimationFrame(step);
+                        });
+                    }
+                });
+                searchResults.appendChild(resultItem);
+            });
+        });
+
+        /* ── CART LOGIC ── */
+        let cartItems = [];
+        const cartBadge = document.getElementById('cart-badge');
+        const cartSidebar = document.getElementById('cart-sidebar');
+        const cartOverlay = document.getElementById('cart-overlay');
+        const cartList = document.getElementById('cart-list');
+        const cartTotalDisplay = document.getElementById('cart-total-price');
+        const cartBtn = document.querySelector('.cart-btn');
+        const closeCartBtn = document.getElementById('close-cart');
+        const addToCartBtns = document.querySelectorAll('.add-btn');
+
+        // Open/Close Sidebar
+        cartBtn.addEventListener('click', () => {
+            cartSidebar.classList.add('active');
+            cartOverlay.classList.add('active');
+        });
+
+        closeCartBtn.addEventListener('click', closeCart);
+        cartOverlay.addEventListener('click', closeCart);
+
+        function closeCart() {
+            cartSidebar.classList.remove('active');
+            cartOverlay.classList.remove('active');
+        }
+
+        addToCartBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const card = btn.closest('.product-card');
+                const name = card.querySelector('.product-name').innerText;
+                const price = card.querySelector('.product-price').innerText;
+                const imgTag = card.querySelector('.product-img-wrap img');
+                const image = imgTag ? imgTag.src : '';
+
+                cartItems.push({
+                    name,
+                    price: parseFloat(price.replace('$', '')),
+                    image
+                });
+                updateCart();
+
+                // Button feedback
+                const originalText = btn.innerText;
+                btn.innerText = 'Added!';
+                btn.style.borderColor = '#4CAF50';
+                btn.style.color = '#4CAF50';
+
+                setTimeout(() => {
+                    btn.innerText = originalText;
+                    btn.style.borderColor = '';
+                    btn.style.color = '';
+                }, 1000);
+            });
+        });
+
+        function updateCart() {
+            // Update Badge
+            cartBadge.innerText = cartItems.length;
+            if (cartItems.length > 0) {
+                cartBadge.classList.add('active');
+            }
+
+            // Update List
+            cartList.innerHTML = '';
+            let total = 0;
+            cartItems.forEach((item, index) => {
+                total += item.price;
+                const li = document.createElement('li');
+                li.className = 'cart-item';
+                li.innerHTML = `
+                    <img src="${item.image}" class="cart-item-img" alt="${item.name}">
+                    <div class="cart-item-info">
+                        <h4>${item.name}</h4>
+                        <p>$${item.price}</p>
+                    </div>
+                `;
+                cartList.appendChild(li);
+            });
+
+            cartTotalDisplay.innerText = `$${total}`;
+        }
+
+        /* ── INTERSECTION OBSERVER (REVEAL) ── */
+        const revealEls = document.querySelectorAll('.reveal');
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                } else {
+                    entry.target.classList.remove('visible');
+                }
+            });
+        }, { threshold: 0.12 });
+        revealEls.forEach(el => observer.observe(el));
+    </script>
+</body>
+
+</html>
